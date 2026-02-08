@@ -3,3 +3,4 @@ dist
 .env
 .spotify_tokens.json
 data/
+web/public/data/

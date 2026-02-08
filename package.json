@@ -5,6 +5,10 @@
   "main": "index.js",
   "scripts": {
     "start": "ts-node src/index.ts",
+    "archive": "ts-node src/index.ts",
+    "prepare-data": "ts-node src/prepare-data.ts",
+    "dev": "npm run prepare-data && cd web && npm run dev",
+    "build": "npm run prepare-data && cd web && npm run build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

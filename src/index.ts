@@ -129,6 +129,64 @@ async function exhaust(fetcher: (opts: { attempt: number, offset: number, limit:
   return items;
 }
 
+/* Direct API pagination helpers (for endpoints not in @statsfm/spotify.js) */
+async function exhaustApi(accessToken: string, initialUrl: string, description: string) {
+  const items: any[] = [];
+  let url: string | null = initialUrl;
+
+  while (url) {
+    process.stdout.write(`\rFetching ${description}... ${items.length} items`);
+    try {
+      const res: { data: any } = await axios.get(url, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      items.push(...res.data.items);
+      url = res.data.next;
+    } catch (e: any) {
+      if (e.response?.status === 429) {
+        const retryAfter = parseInt(e.response.headers['retry-after'] || '5');
+        console.log(`\nRate limited. Waiting ${retryAfter}s...`);
+        await new Promise(r => setTimeout(r, retryAfter * 1000));
+        continue;
+      }
+      console.error(`\nError fetching ${description}:`, e.message);
+      break;
+    }
+  }
+  console.log(`\nFinished fetching ${description}: ${items.length} items total.`);
+  return items;
+}
+
+async function exhaustCursor(accessToken: string, initialUrl: string, description: string) {
+  const items: any[] = [];
+  let url: string | null = initialUrl;
+
+  while (url) {
+    process.stdout.write(`\rFetching ${description}... ${items.length} items`);
+    try {
+      const res: { data: any } = await axios.get(url, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const artists: any = res.data.artists;
+      items.push(...artists.items);
+      url = artists.cursors?.after
+        ? `https://api.spotify.com/v1/me/following?type=artist&limit=50&after=${artists.cursors.after}`
+        : null;
+    } catch (e: any) {
+      if (e.response?.status === 429) {
+        const retryAfter = parseInt(e.response.headers['retry-after'] || '5');
+        console.log(`\nRate limited. Waiting ${retryAfter}s...`);
+        await new Promise(r => setTimeout(r, retryAfter * 1000));
+        continue;
+      }
+      console.error(`\nError fetching ${description}:`, e.message);
+      break;
+    }
+  }
+  console.log(`\nFinished fetching ${description}: ${items.length} items total.`);
+  return items;
+}
+
 /* Main logic */
 async function start() {
   const clientId = process.env.SPOTIFY_CLIENT_ID;
@@ -217,7 +275,37 @@ async function start() {
     } catch(e) {
         console.log('Could not fetch top items (maybe scope missing?)', e);
     }
-    
+
+    // 5. Saved Albums (direct API - not in @statsfm/spotify.js)
+    console.log('\n--- 5. Downloading Saved Albums ---');
+    try {
+        const savedAlbums = await exhaustApi(tokens.access_token, 'https://api.spotify.com/v1/me/albums?limit=50', 'saved albums');
+        await fs.writeFile(path.join(DATA_DIR, 'saved_albums.json'), JSON.stringify(savedAlbums, null, 2));
+    } catch(e) {
+        console.log('Could not fetch saved albums:', e);
+    }
+
+    // 6. Followed Artists (direct API - cursor-based pagination)
+    console.log('\n--- 6. Downloading Followed Artists ---');
+    try {
+        const followedArtists = await exhaustCursor(tokens.access_token, 'https://api.spotify.com/v1/me/following?type=artist&limit=50', 'followed artists');
+        await fs.writeFile(path.join(DATA_DIR, 'followed_artists.json'), JSON.stringify(followedArtists, null, 2));
+    } catch(e) {
+        console.log('Could not fetch followed artists:', e);
+    }
+
+    // 7. Recently Played (max 50 from Spotify API)
+    console.log('\n--- 7. Downloading Recently Played ---');
+    try {
+        const res = await axios.get('https://api.spotify.com/v1/me/player/recently-played?limit=50', {
+            headers: { Authorization: `Bearer ${tokens.access_token}` }
+        });
+        await fs.writeFile(path.join(DATA_DIR, 'recently_played.json'), JSON.stringify(res.data.items, null, 2));
+        console.log(`Fetched ${res.data.items.length} recently played tracks.`);
+    } catch(e) {
+        console.log('Could not fetch recently played:', e);
+    }
+
     console.log('\n--- Archive Complete! ---');
     console.log(`Data saved to ${DATA_DIR}`);
 
