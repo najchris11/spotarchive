@@ -4,3 +4,4 @@ dist
 .spotify_tokens.json
 data/
 web/public/data/
+.DS_Store
