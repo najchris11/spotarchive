@@ -31,6 +31,14 @@ export interface LeanPlaylist {
   trackIds: string[];
 }
 
+export interface LeanArtist {
+  id: string;
+  name: string;
+  image: string | null;
+  trackCount: number;
+  albumIds: string[];
+}
+
 export interface Profile {
   id: string;
   display_name: string;
@@ -44,6 +52,8 @@ export interface AppData {
   albumList: LeanAlbum[];
   playlists: Map<string, LeanPlaylist>;
   playlistList: LeanPlaylist[];
+  artists: Map<string, LeanArtist>;
+  artistList: LeanArtist[];
   trackPlaylistMap: Map<string, string[]>;
   profile: Profile;
 }

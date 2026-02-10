@@ -57,3 +57,62 @@ export function useScrollRestore(key: string) {
 
   return ref;
 }
+
+/**
+ * Like useScrollRestore but returns a callback ref that can do additional setup.
+ * Use when you need both scroll restoration AND custom logic (e.g., ResizeObserver).
+ */
+export function useScrollRestoreCallback(
+  key: string,
+  onMount?: (node: HTMLDivElement) => (() => void) | void
+) {
+  const nodeRef = useRef<HTMLDivElement | null>(null);
+  const cleanupRef = useRef<(() => void) | void>();
+  const restored = useRef(false);
+
+  // Restore scroll on mount
+  useEffect(() => {
+    const el = nodeRef.current;
+    const saved = scrollCache.get(key);
+    if (el && saved != null && !restored.current) {
+      requestAnimationFrame(() => {
+        el.scrollTop = saved;
+      });
+      restored.current = true;
+    }
+  }, [key]);
+
+  // Save scroll on unmount
+  useEffect(() => {
+    return () => {
+      const el = nodeRef.current;
+      if (el) {
+        scrollCache.set(key, el.scrollTop);
+      }
+      // Run cleanup from onMount callback
+      if (cleanupRef.current) {
+        cleanupRef.current();
+      }
+    };
+  }, [key]);
+
+  // Callback ref that stores the node and runs onMount
+  const callbackRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      // Cleanup previous if any
+      if (cleanupRef.current) {
+        cleanupRef.current();
+        cleanupRef.current = undefined;
+      }
+
+      nodeRef.current = node;
+
+      if (node && onMount) {
+        cleanupRef.current = onMount(node);
+      }
+    },
+    [onMount]
+  );
+
+  return { ref: callbackRef, nodeRef };
+}

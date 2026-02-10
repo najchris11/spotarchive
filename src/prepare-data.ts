@@ -44,6 +44,14 @@ interface LeanPlaylist {
   trackIds: string[];
 }
 
+interface LeanArtist {
+  id: string;
+  name: string;
+  image: string | null;
+  trackCount: number;
+  albumIds: string[];
+}
+
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
 
@@ -156,6 +164,60 @@ async function main() {
 
   console.log(`  ${mergeCount} album groups merged (${albumMap.size} -> ${mergedAlbumMap.size} albums)`);
 
+  // 1c. Aggregate artists from tracks
+  console.log('Aggregating artists...');
+  const artistMap = new Map<string, {
+    name: string;
+    trackCount: number;
+    albumIdSet: Set<string>;
+    firstAlbumId: string | null;
+  }>();
+
+  for (const track of tracks) {
+    for (const artist of track.artists) {
+      if (!artistMap.has(artist.id)) {
+        artistMap.set(artist.id, {
+          name: artist.name,
+          trackCount: 0,
+          albumIdSet: new Set(),
+          firstAlbumId: null,
+        });
+      }
+      const entry = artistMap.get(artist.id)!;
+      entry.trackCount++;
+      entry.albumIdSet.add(track.albumId);
+      if (!entry.firstAlbumId) {
+        entry.firstAlbumId = track.albumId;
+      }
+    }
+  }
+
+  // Convert to LeanArtist array with album images
+  const artists: LeanArtist[] = [];
+  for (const [id, entry] of artistMap) {
+    // Use first album's image as artist image
+    let image: string | null = null;
+    if (entry.firstAlbumId) {
+      const album = mergedAlbumMap.get(entry.firstAlbumId);
+      if (album?.image) {
+        image = album.image;
+      }
+    }
+
+    artists.push({
+      id,
+      name: entry.name,
+      image,
+      trackCount: entry.trackCount,
+      albumIds: [...entry.albumIdSet],
+    });
+  }
+
+  // Sort artists by track count (descending) for default display
+  artists.sort((a, b) => b.trackCount - a.trackCount);
+
+  console.log(`  ${artists.length} artists aggregated`);
+
   // 2. Process playlists + build cross-reference
   console.log('Processing playlists...');
   const rawPlaylistsMeta = JSON.parse(
@@ -224,6 +286,7 @@ async function main() {
   const playlistsJson = JSON.stringify(playlists);
   const mapJson = JSON.stringify(trackPlaylistMap);
   const profileJson = JSON.stringify(profile);
+  const artistsJson = JSON.stringify(artists);
 
   await Promise.all([
     fs.writeFile(path.join(OUT_DIR, 'tracks.json'), tracksJson),
@@ -231,6 +294,7 @@ async function main() {
     fs.writeFile(path.join(OUT_DIR, 'playlists.json'), playlistsJson),
     fs.writeFile(path.join(OUT_DIR, 'track-playlist-map.json'), mapJson),
     fs.writeFile(path.join(OUT_DIR, 'profile.json'), profileJson),
+    fs.writeFile(path.join(OUT_DIR, 'artists.json'), artistsJson),
   ]);
 
   const sizes = [
@@ -239,6 +303,7 @@ async function main() {
     ['playlists.json', playlistsJson.length],
     ['track-playlist-map.json', mapJson.length],
     ['profile.json', profileJson.length],
+    ['artists.json', artistsJson.length],
   ] as const;
 
   console.log('\nOutput sizes:');

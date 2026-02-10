@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Link } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { SearchBar } from '../shared/SearchBar';
-import { usePersistedState, useScrollRestore } from '../../hooks/useViewState';
+import { usePersistedState, useScrollRestoreCallback } from '../../hooks/useViewState';
 
 type SortKey = 'artist' | 'name' | 'saved' | 'release_date';
 
@@ -15,19 +15,18 @@ export function AlbumsView() {
   const { albumList } = useData();
   const [search, setSearch] = usePersistedState('albums:search', '');
   const [sortKey, setSortKey] = usePersistedState<SortKey>('albums:sortKey', 'artist');
-  const scrollRef = useScrollRestore('albums:scroll');
   const [containerWidth, setContainerWidth] = useState(1000);
 
-  // Measure container width and merge with scroll ref
-  const measuredRef = (node: HTMLDivElement | null) => {
-    if (node) {
-      const observer = new ResizeObserver(entries => {
-        setContainerWidth(entries[0].contentRect.width);
-      });
-      observer.observe(node);
-      scrollRef.current = node;
-    }
-  };
+  // Callback for ResizeObserver setup - runs when ref attaches to node
+  const handleMount = useCallback((node: HTMLDivElement) => {
+    const observer = new ResizeObserver(entries => {
+      setContainerWidth(entries[0].contentRect.width);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const { ref: scrollRef, nodeRef } = useScrollRestoreCallback('albums:scroll', handleMount);
 
   const columns = Math.max(1, Math.floor((containerWidth + GAP) / (CARD_WIDTH + GAP)));
 
@@ -64,7 +63,7 @@ export function AlbumsView() {
 
   const virtualizer = useVirtualizer({
     count: rowCount,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => nodeRef.current,
     estimateSize: () => CARD_HEIGHT + GAP,
     overscan: 5,
   });
@@ -93,7 +92,7 @@ export function AlbumsView() {
       </div>
 
       {/* Grid */}
-      <div ref={measuredRef} className="flex-1 overflow-auto px-6 pt-4">
+      <div ref={scrollRef} className="flex-1 overflow-auto px-6 pt-4">
         <div style={{ height: `${virtualizer.getTotalSize()}px`, position: 'relative' }}>
           {virtualizer.getVirtualItems().map(virtualRow => {
             const startIdx = virtualRow.index * columns;

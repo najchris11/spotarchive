@@ -6,6 +6,8 @@ import { AlbumsView } from './components/albums/AlbumsView';
 import { AlbumDetailView } from './components/albums/AlbumDetailView';
 import { PlaylistsView } from './components/playlists/PlaylistsView';
 import { PlaylistDetailView } from './components/playlists/PlaylistDetailView';
+import { ArtistsView } from './components/artists/ArtistsView';
+import { ArtistDetailView } from './components/artists/ArtistDetailView';
 
 export default function App() {
   return (
@@ -17,6 +19,8 @@ export default function App() {
             <Route path="/library" element={<LibraryView />} />
             <Route path="/albums" element={<AlbumsView />} />
             <Route path="/albums/:albumId" element={<AlbumDetailView />} />
+            <Route path="/artists" element={<ArtistsView />} />
+            <Route path="/artists/:artistId" element={<ArtistDetailView />} />
             <Route path="/playlists" element={<PlaylistsView />} />
             <Route path="/playlists/:playlistId" element={<PlaylistDetailView />} />
           </Routes>

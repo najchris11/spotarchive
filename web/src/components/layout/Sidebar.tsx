@@ -5,14 +5,16 @@ import { useData } from '../../context/DataContext';
 const navItems = [
   { to: '/library', label: 'Library', icon: '\u266B' },
   { to: '/albums', label: 'Albums', icon: '\u25E7' },
+  { to: '/artists', label: 'Artists', icon: '\u266A' },
   { to: '/playlists', label: 'Playlists', icon: '\u2630' },
 ];
 
 export function Sidebar({ profile }: { profile: Profile }) {
-  const { trackList, albumList, playlistList } = useData();
+  const { trackList, albumList, artistList, playlistList } = useData();
   const counts: Record<string, number> = {
     '/library': trackList.length,
     '/albums': albumList.length,
+    '/artists': artistList.length,
     '/playlists': playlistList.length,
   };
 

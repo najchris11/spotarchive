@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { AppData, LeanTrack, LeanAlbum, LeanPlaylist, Profile } from '../types';
+import type { AppData, LeanTrack, LeanAlbum, LeanPlaylist, LeanArtist, Profile } from '../types';
 
 const DataContext = createContext<AppData | null>(null);
 
@@ -18,13 +18,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fetchJson<LeanTrack[]>('/data/tracks.json'),
       fetchJson<LeanAlbum[]>('/data/albums.json'),
       fetchJson<LeanPlaylist[]>('/data/playlists.json'),
+      fetchJson<LeanArtist[]>('/data/artists.json'),
       fetchJson<Record<string, string[]>>('/data/track-playlist-map.json'),
       fetchJson<Profile>('/data/profile.json'),
     ])
-      .then(([trackList, albumList, playlistList, rawMap, profile]) => {
+      .then(([trackList, albumList, playlistList, artistList, rawMap, profile]) => {
         const tracks = new Map(trackList.map(t => [t.id, t]));
         const albums = new Map(albumList.map(a => [a.id, a]));
         const playlists = new Map(playlistList.map(p => [p.id, p]));
+        const artists = new Map(artistList.map(a => [a.id, a]));
         const trackPlaylistMap = new Map(Object.entries(rawMap));
 
         setData({
@@ -34,6 +36,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
           albumList,
           playlists,
           playlistList,
+          artists,
+          artistList,
           trackPlaylistMap,
           profile,
         });
