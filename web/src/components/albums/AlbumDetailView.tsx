@@ -2,11 +2,13 @@ import { useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { formatDuration } from '../../utils/format';
+import { useScrollRestore } from '../../hooks/useViewState';
 
 export function AlbumDetailView() {
   const { albumId } = useParams<{ albumId: string }>();
   const navigate = useNavigate();
   const { albums, tracks, trackPlaylistMap, playlists } = useData();
+  const scrollRef = useScrollRestore(`album:${albumId}:scroll`);
 
   const album = albumId ? albums.get(albumId) : undefined;
 
@@ -32,7 +34,7 @@ export function AlbumDetailView() {
   const totalDuration = albumTracks.reduce((sum, t) => sum + t.duration_ms, 0);
 
   return (
-    <div className="flex flex-col h-full overflow-auto">
+    <div ref={scrollRef} className="flex flex-col h-full overflow-auto">
       {/* Album header */}
       <div className="px-6 pt-6 pb-4 flex gap-6 shrink-0">
         <button

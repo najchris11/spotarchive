@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Link } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { SearchBar } from '../shared/SearchBar';
+import { usePersistedState, useScrollRestore } from '../../hooks/useViewState';
 
 type SortKey = 'artist' | 'name' | 'saved' | 'release_date';
 
@@ -12,19 +13,19 @@ const GAP = 16;
 
 export function AlbumsView() {
   const { albumList } = useData();
-  const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<SortKey>('artist');
-  const parentRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = usePersistedState('albums:search', '');
+  const [sortKey, setSortKey] = usePersistedState<SortKey>('albums:sortKey', 'artist');
+  const scrollRef = useScrollRestore('albums:scroll');
   const [containerWidth, setContainerWidth] = useState(1000);
 
-  // Measure container width
+  // Measure container width and merge with scroll ref
   const measuredRef = (node: HTMLDivElement | null) => {
     if (node) {
       const observer = new ResizeObserver(entries => {
         setContainerWidth(entries[0].contentRect.width);
       });
       observer.observe(node);
-      parentRef.current = node;
+      scrollRef.current = node;
     }
   };
 
@@ -63,7 +64,7 @@ export function AlbumsView() {
 
   const virtualizer = useVirtualizer({
     count: rowCount,
-    getScrollElement: () => parentRef.current,
+    getScrollElement: () => scrollRef.current,
     estimateSize: () => CARD_HEIGHT + GAP,
     overscan: 5,
   });

@@ -1,14 +1,15 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useData } from '../../context/DataContext';
 import { formatDuration } from '../../utils/format';
+import { useScrollRestore } from '../../hooks/useViewState';
 
 export function PlaylistDetailView() {
   const { playlistId } = useParams<{ playlistId: string }>();
   const navigate = useNavigate();
   const { playlists, tracks, albums } = useData();
-  const parentRef = useRef<HTMLDivElement>(null);
+  const parentRef = useScrollRestore(`playlist:${playlistId}:scroll`);
 
   const playlist = playlistId ? playlists.get(playlistId) : undefined;
 

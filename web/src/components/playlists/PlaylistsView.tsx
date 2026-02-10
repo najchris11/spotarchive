@@ -1,13 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Link } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { SearchBar } from '../shared/SearchBar';
+import { usePersistedState, useScrollRestore } from '../../hooks/useViewState';
 
 export function PlaylistsView() {
   const { playlistList } = useData();
-  const [search, setSearch] = useState('');
-  const parentRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = usePersistedState('playlists:search', '');
+  const parentRef = useScrollRestore('playlists:scroll');
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
